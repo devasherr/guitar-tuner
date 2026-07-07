@@ -2,16 +2,27 @@ package main
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/gordonklaus/portaudio"
 )
 
 const sampleRate float64 = 44100
 
-func convertToNote(freq int32) {}
+func convertToNote(freq float64) {
+	val := math.Round(69 + 12*math.Log2(freq/440.0))
+	notes := []string{
+		"C", "C#", "D", "D#", "E", "F",
+		"F#", "G", "G#", "A", "A#", "B",
+	}
+
+	note := notes[int(val)%12]
+	octave := int(val)/12 - 1
+	fmt.Printf("%s%d\n", note, octave)
+}
 
 func detectPitch(samples []int32, sampleRate float64) float64 {
-	return 0
+	return 110.25
 }
 
 func main() {
@@ -40,6 +51,6 @@ func main() {
 		}
 
 		freq := detectPitch(buf, sampleRate)
-		fmt.Println("freq: ", freq)
+		convertToNote(freq)
 	}
 }

@@ -80,6 +80,6 @@ func (m model) View() string {
 		b.WriteString("\n")
 	}
 
-	b.WriteString(helpStyle.Render("1-6 select string"))
+	b.WriteString(helpStyle.Render("input 1-6 to select a string, or use j and k to move up and down"))
 	return b.String()
 }

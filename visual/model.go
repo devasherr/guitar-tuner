@@ -77,6 +77,21 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.strings[i].Active = i == m.selected
 			}
 			return m, nil
+
+		case "j", "k":
+			if msg.String() == "j" {
+				if m.selected < len(m.strings)-1 {
+					m.strings[m.selected].Active = false
+					m.selected++
+					m.strings[m.selected].Active = true
+				}
+			} else {
+				if m.selected > 0 {
+					m.strings[m.selected].Active = false
+					m.selected--
+					m.strings[m.selected].Active = true
+				}
+			}
 		}
 
 	case TuneMsg:

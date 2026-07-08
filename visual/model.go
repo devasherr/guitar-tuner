@@ -36,6 +36,7 @@ func InitialModel() model {
 }
 
 func (m model) Init() tea.Cmd {
+	m.strings[m.selected].Active = true
 	return nil
 }
 

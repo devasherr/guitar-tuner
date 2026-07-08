@@ -53,10 +53,16 @@ func main() {
 	processInput()
 
 	p := tea.NewProgram(visual.InitialModel(), tea.WithAltScreen())
-	// main event logic happens here
 
 	go func() {
 		for reading := range processInput() {
+			// only display guitar range frequencies (don't display noise)
+			// checking after processing audio isn't really a good idea
+			// TODO: check for noise before processing
+			if reading < 50 || reading > 500 {
+				continue
+			}
+
 			p.Send(visual.TuneMsg{
 				Cents: reading,
 			})

@@ -1,7 +1,5 @@
 package audio
 
-type AudioStream struct{}
-
 func DetectPitch(samples []int32, sampleRate float64) float64 {
 	minLag := int(sampleRate) / 1000
 	maxLag := int(sampleRate) / 82 //  lowerst note around E2

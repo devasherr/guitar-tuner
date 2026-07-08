@@ -2,52 +2,17 @@ package main
 
 import (
 	"fmt"
-	"math"
+	"os"
 
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/devasherr/tunner/audio"
+	"github.com/devasherr/tunner/visual"
 	"github.com/gordonklaus/portaudio"
 )
 
 const sampleRate float64 = 44100
 
-func convertToNote(freq float64) {
-	val := math.Round(69 + 12*math.Log2(freq/440.0))
-	notes := []string{
-		"C", "C#", "D", "D#", "E", "F",
-		"F#", "G", "G#", "A", "A#", "B",
-	}
-
-	note := notes[int(val)%12]
-	octave := int(val)/12 - 1
-	fmt.Printf("%s%d\n", note, octave)
-}
-
-func detectPitch(samples []int32, sampleRate float64) float64 {
-	minLag := int(sampleRate) / 1000
-	maxLag := int(sampleRate) / 82 //  lowerst note around E2
-
-	bestLag := minLag
-	maxCorrelation := 0.0
-
-	for lag := minLag; lag < maxLag; lag++ {
-		correlation := 0.0
-
-		for i := 0; i < len(samples)-lag; i++ {
-			correlation += float64(samples[i]) * float64(samples[i+lag])
-		}
-
-		if correlation > maxCorrelation {
-			bestLag = lag
-			maxCorrelation = correlation
-		}
-	}
-
-	return sampleRate / float64(bestLag)
-}
-
-func main() {
-	portaudio.Initialize()
-	defer portaudio.Terminate()
-
+func processInput() <-chan float64 {
 	buf := make([]int32, 4096)
 	stream, err := portaudio.OpenDefaultStream(
 		1,
@@ -61,15 +26,45 @@ func main() {
 		panic(err)
 	}
 
-	stream.Start()
-	defer stream.Stop()
+	freqChannel := make(chan float64)
 
-	for {
-		if err := stream.Read(); err != nil {
-			panic(err)
+	go func() {
+		stream.Start()
+		defer stream.Stop()
+		defer close(freqChannel)
+
+		for {
+			if err := stream.Read(); err != nil {
+				panic(err)
+			}
+
+			freq := audio.DetectPitch(buf, sampleRate)
+			freqChannel <- freq
 		}
+	}()
 
-		freq := detectPitch(buf, sampleRate)
-		convertToNote(freq)
+	return freqChannel
+}
+
+func main() {
+	portaudio.Initialize()
+	defer portaudio.Terminate()
+
+	processInput()
+
+	p := tea.NewProgram(visual.InitialModel(), tea.WithAltScreen())
+	// main event logic happens here
+
+	go func() {
+		for reading := range processInput() {
+			p.Send(visual.TuneMsg{
+				Cents: reading,
+			})
+		}
+	}()
+
+	if _, err := p.Run(); err != nil {
+		fmt.Println("error running tuner:", err)
+		os.Exit(1)
 	}
 }
